@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maju Jaya · Laporan Penjualan &amp; Keuangan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%230f4d3a'/%3E%3Cpath d='M12 35V24h6v11zM21 35V16h6v19zM30 35V10h6v25z' fill='%23e8c35a'/%3E%3C/svg%3E">
+
+<!-- =====================================================================
+     KONFIGURASI (isi sekali, lalu simpan)
+     SHEET_URL : tempel URL Google Sheets Anda, contoh:
+                 'https://docs.google.com/spreadsheets/d/XXXXXXXX/edit'
+                 (spreadsheet harus dibagikan: Anyone with the link -> Viewer)
+     Selebihnya opsional. Panduan lengkap ada di README.txt
+     ===================================================================== -->
+<script id="config">
+window.APP_CONFIG = {
+  SHEET_URL: '',
+  REFRESH_SECONDS: 10,
+  COMPANY: 'Maju Jaya',
+  // nama tab pada Google Sheets (ubah hanya jika Anda mengganti nama tab)
+  SHEETS: { Sales: 'Sales', Products: 'Products', Expenses: 'Expenses', Categories: 'Categories' }
+};
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pine:#0b2f25;--pine2:#0f4d3a;--jade:#1d7a58;--lime:#8fc86a;--gold:#d8a935;--gold2:#f0d27c;--coral:#d4574a;
+  --bg:#f3f1ea;--card:#fff;--ink:#14211c;--muted:#6a766f;--line:#e5e2d6;--soft:#eef0e7;
+  --shadow:0 1px 2px rgba(11,47,37,.05),0 10px 28px -14px rgba(11,47,37,.25);
+  --hero:linear-gradient(118deg,#0a2a21 0%,#0f4d3a 54%,#2c8a5f 125%)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;background:var(--hero);color:#fff;padding:20px 0 92px;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle at 40% 40%,rgba(240,210,124,.34),rgba(240,210,124,0) 62%)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;opacity:.5;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,transparent 1px 64px)}
+.hero .wrap{position:relative;z-index:1}
+.top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.brandbox{display:flex;align-items:center;gap:14px;min-width:0}
+.logo{width:50px;height:50px;flex:none}
+.brandbox h1{font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+.brandbox p{margin-top:3px;font-size:12.5px;color:#b9dccb;font-weight:500}
+.tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.status{display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9db3a9}
+.dot.ok{background:#7be0a4;box-shadow:0 0 0 3px rgba(123,224,164,.25)}
+.dot.err{background:#ff9d8f;box-shadow:0 0 0 3px rgba(255,157,143,.25)}
+.dot.load{background:var(--gold2);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.upd{font-size:12.5px;color:#b9dccb}.upd b{color:#fff;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;border-radius:10px;padding:9px 16px;font-weight:700;font-size:13px;background:linear-gradient(100deg,#e8c35a,#f4dc94);color:#33270a;transition:filter .15s}
+.btn:hover{filter:brightness(1.05)}.btn:disabled{opacity:.55;cursor:default}
+.btn svg{width:15px;height:15px}.btn.spin svg{animation:rot .9s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.lead{margin-top:30px}
+.lead h2{font-size:25px;font-weight:800;letter-spacing:-.015em}
+.lead p{margin-top:4px;color:#b9dccb;font-size:13.5px}
+
+/* ---------- KPI ---------- */
+.kpis{margin-top:-58px;position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{background:var(--card);border-radius:16px;padding:18px 20px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden;min-width:0}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#1d7a58)}
+.kpi .l{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.kpi .v{margin-top:6px;font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.kpi .v.neg{color:var(--coral)}
+.kpi .s{margin-top:4px;font-size:12.5px;color:var(--muted)}
+.kpi svg.sp{display:block;width:100%;height:34px;margin-top:8px}
+
+/* ---------- Filter ---------- */
+.filters{margin-top:16px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;background:var(--card);border-radius:14px;padding:13px 18px;box-shadow:var(--shadow)}
+.fg{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fg label{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.fg input,.fg select{height:38px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 10px;min-width:150px;max-width:100%}
+.fg input:focus,.fg select:focus,.search input:focus{outline:2px solid rgba(29,122,88,.35);border-color:var(--jade)}
+.fx{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}
+.link{border:1px solid var(--line);border-radius:9px;height:38px;padding:0 14px;cursor:pointer;font-weight:700;background:#fff;color:var(--pine2)}
+.link:hover{border-color:var(--jade)}
+
+/* ---------- Panel ---------- */
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;margin-top:14px}
+.panel{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:18px 20px;min-width:0}
+.c8{grid-column:span 8}.c7{grid-column:span 7}.c5{grid-column:span 5}.c4{grid-column:span 4}.c12{grid-column:span 12}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ph h3{font-size:16px;font-weight:800;letter-spacing:-.01em}
+.ph .sub{margin-top:2px;font-size:12.5px;color:var(--muted)}
+.stats{display:flex;gap:20px;flex-wrap:wrap;margin:-2px 0 8px}
+.stats div{font-size:12px;color:var(--muted)}
+.stats b{display:block;font-size:15px;color:var(--ink);font-weight:800}
+.stats b.up{color:var(--jade)}.stats b.dn{color:var(--coral)}
+.seg{display:flex;background:var(--soft);border-radius:9px;padding:3px;flex:none}
+.seg button{border:0;background:none;cursor:pointer;padding:5px 11px;border-radius:7px;font-size:12px;font-weight:700;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--pine2);box-shadow:0 1px 3px rgba(11,47,37,.15)}
+.cv{position:relative;height:290px}.cv.s{height:230px}
+.li{margin:0 0 10px}
+.li .t{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+.li .t b{font-weight:700;display:flex;align-items:center;gap:7px;min-width:0}
+.li .t span{color:var(--muted);white-space:nowrap}
+.sw{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
+.bar{height:6px;border-radius:3px;background:var(--soft);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px}
+.split{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+.split .cv{height:150px}
+
+/* ---------- Tabel ---------- */
+.search input{height:36px;border:1px solid var(--line);border-radius:9px;padding:0 12px;width:230px;max-width:100%;background:#fff}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-height:460px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+.t1{min-width:700px}
+th{background:#0f4d3a;color:#e8f2ec;text-align:left;font-weight:700;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;padding:11px 12px;white-space:nowrap;position:sticky;top:0;z-index:1}
+td{padding:9px 12px;border-top:1px solid var(--line);white-space:nowrap}
+tbody tr:nth-child(even) td{background:#faf9f4}
+tbody tr:hover td{background:#f1f4e8}
+.r{text-align:right}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--soft);color:var(--pine2)}
+.rk{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--soft);font-size:11.5px;font-weight:800}
+.rk.g{background:linear-gradient(135deg,#e8c35a,#f4dc94);color:#4a3705}
+.mb{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.mb .bar{width:64px;margin:0}
+.more{display:flex;justify-content:center;margin-top:12px}
+.empty{margin:44px 0;text-align:center;padding:60px 20px;background:var(--card);border-radius:16px;box-shadow:var(--shadow)}
+.empty h3{font-size:22px;font-weight:800}.empty p{margin-top:6px;color:var(--muted)}
+.foot{margin:24px 0 30px;text-align:center;font-size:12px;color:var(--muted)}
+
+@media(max-width:1020px){
+  .c8,.c7,.c5,.c4{grid-column:span 12}
+  .kpis{grid-template-columns:1fr 1fr}
+}
+@media(max-width:640px){
+  .wrap{padding:0 14px}.hero{padding-bottom:84px}
+  .brandbox h1{font-size:19px}.lead h2{font-size:21px}
+  .kpis{gap:10px}.kpi{padding:14px 14px 10px}.kpi .v{font-size:19px}
+  .filters{gap:10px;padding:12px}.fg{flex:1 1 140px}.fg input,.fg select{min-width:0;width:100%}.fx{margin-left:0;width:100%;justify-content:space-between}
+  .panel{padding:15px 14px}.split{grid-template-columns:1fr}.ph{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <div class="brandbox">
+        <svg class="logo" viewBox="0 0 48 48" role="img" aria-label="Logo">
+          <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4dc94"/><stop offset="1" stop-color="#d8a935"/></linearGradient></defs>
+          <rect width="48" height="48" rx="13" fill="url(#lg)"/>
+          <path d="M11 36V25h6.5v11zM20.8 36V17h6.5v19zM30.5 36V10h6.5v26z" fill="#0b2f25"/>
+          <path d="M10 14l9 6 8-8 11 5" fill="none" stroke="#0b2f25" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+        </svg>
+        <div><h1 id="brand">Maju Jaya</h1><p>Laporan Penjualan &amp; Keuangan</p></div>
+      </div>
+      <div class="tools">
+        <div class="status"><i id="dot" class="dot load"></i><span id="state">Memuat…</span></div>
+        <div class="upd">Last Updated: <b id="updated">–</b></div>
+        <button class="btn" id="refresh" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6"/><path d="M20 4v7h-7"/></svg>Refresh Data</button>
+      </div>
+    </div>
+    <div class="lead"><h2>Ringkasan Kinerja</h2><p id="rangeinfo">Menyiapkan laporan…</p></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="empty" class="empty"><h3 id="eTitle">Memuat data</h3><p id="eText">Mohon tunggu sebentar.</p></div>
+
+  <div id="board" hidden>
+    <section class="kpis" aria-label="Ringkasan utama">
+      <div class="kpi" style="--c:#1d7a58"><div class="l">Total Pendapatan</div><div class="v" id="k-rev">0</div><div class="s" id="k-rev-s"></div><svg class="sp" id="sp-rev" viewBox="0 0 100 34" preserveAspectRatio="none"></svg></div>
+      <div class="kpi" style="--c:#d4574a"><div class="l">Total Pengeluaran</div><div class="v" id="k-exp">0</div><div class="s" id="k-exp-s"></div><svg class="sp" id="sp-exp" viewBox="0 0 100 34" preserveAspectRatio="none"></svg></div>
+      <div class="kpi" style="--c:#d8a935"><div class="l">Laba Bersih</div><div class="v" id="k-net">0</div><div class="s" id="k-net-s"></div><svg class="sp" id="sp-net" viewBox="0 0 100 34" preserveAspectRatio="none"></svg></div>
+      <div class="kpi" style="--c:#0f4d3a"><div class="l">Total Transaksi</div><div class="v" id="k-tx">0</div><div class="s" id="k-tx-s"></div><svg class="sp" id="sp-tx" viewBox="0 0 100 34" preserveAspectRatio="none"></svg></div>
+    </section>
+
+    <section class="filters" aria-label="Filter">
+      <div class="fg"><label for="from">Dari tanggal</label><input type="date" id="from"></div>
+      <div class="fg"><label for="to">Sampai tanggal</label><input type="date" id="to"></div>
+      <div class="fg"><label for="cat">Kategori produk</label><select id="cat"></select></div>
+      <div class="fx"><span id="scopenote" hidden>Pengeluaran &amp; laba mencakup seluruh bisnis</span><button class="link" id="reset" type="button">Atur ulang</button></div>
+    </section>
+
+    <div class="grid">
+      <section class="panel c8"><div class="ph"><div><h3>Pendapatan, Pengeluaran &amp; Laba</h3><div class="sub">Per bulan pada periode terpilih</div></div></div>
+        <div class="stats"><div>Bulan tertinggi<b id="r-best">–</b></div><div>Perubahan bulan terakhir<b id="r-growth">–</b></div><div>Margin laba<b id="p-margin">–</b></div><div>Pengeluaran / pendapatan<b id="p-ratio">–</b></div></div>
+        <div class="cv"><canvas id="c-month"></canvas></div></section>
+      <section class="panel c4"><div class="ph"><div><h3>Komposisi Pengeluaran</h3><div class="sub" id="e-top"></div></div></div>
+        <div class="cv s" style="height:170px"><canvas id="c-exp"></canvas></div><div id="e-list" style="margin-top:12px"></div></section>
+
+      <section class="panel c5"><div class="ph"><div><h3>Penjualan per Kategori</h3><div class="sub" id="cat-top"></div></div></div>
+        <div class="cv s"><canvas id="c-cat"></canvas></div><div id="cat-list" style="margin-top:12px"></div></section>
+      <section class="panel c7"><div class="ph"><div><h3>Produk Terlaris</h3><div class="sub" id="pr-top"></div></div>
+        <div class="seg" id="pmode"><button data-m="rev" class="on">Pendapatan</button><button data-m="units">Unit</button></div></div>
+        <div class="cv" style="height:340px"><canvas id="c-prod"></canvas></div></section>
+
+      <section class="panel c12"><div class="ph"><div><h3>Kinerja Produk</h3><div class="sub" id="pt-sub"></div></div></div>
+        <div class="tw"><table class="t1"><thead><tr><th>#</th><th>Produk</th><th>Kategori</th><th class="r">Unit Terjual</th><th class="r">Pendapatan</th><th class="r">Kontribusi</th></tr></thead><tbody id="tb-prod"></tbody></table></div></section>
+
+      <section class="panel c12"><div class="ph"><div><h3>Riwayat Transaksi</h3><div class="sub" id="tx-sub"></div></div>
+        <div class="search"><input id="q" type="search" placeholder="Cari ID, produk, kategori…" aria-label="Cari transaksi"></div></div>
+        <div class="tw"><table class="t1"><thead><tr><th>Tanggal</th><th>ID Transaksi</th><th>Produk</th><th>Kategori</th><th class="r">Jumlah</th><th class="r">Harga Satuan</th><th class="r">Total Penjualan</th></tr></thead><tbody id="tb-tx"></tbody></table></div>
+        <div class="more"><button class="link" id="more" type="button" hidden>Tampilkan lebih banyak</button></div></section>
+    </div>
+  </div>
+  <footer class="foot">Data diperbarui otomatis setiap 10 detik</footer>
+</main>
+
+<script>
+/* =====================================================================
+ * 1. PENGATURAN (nilai berasal dari blok KONFIGURASI di bagian atas file)
+ * ===================================================================== */
+const CFG = Object.assign({ SHEET_URL: '', REFRESH_SECONDS: 10, COMPANY: '' }, window.APP_CONFIG || {});
+CFG.SHEETS = Object.assign({ Sales: 'Sales', Products: 'Products', Expenses: 'Expenses', Categories: 'Categories' }, CFG.SHEETS || {});
+
+// kunci, nama kolom di Google Sheets, tipe (s=teks, d=tanggal, n=angka; tanda ? = boleh kosong)
+const SCHEMA = {
+  Sales:      [['id', 'Transaction_ID', 's'], ['date', 'Date', 'd'], ['pid', 'Product_ID', 's'], ['qty', 'Quantity', 'n'], ['price', 'Unit_Price', 'n'], ['total', 'Total_Sales', 'n?']],
+  Products:   [['id', 'Product_ID', 's'], ['name', 'Product_Name', 's'], ['cat', 'Category', 's'], ['price', 'Price', 'n']],
+  Expenses:   [['id', 'Expense_ID', 's'], ['date', 'Date', 'd'], ['cat', 'Category', 's'], ['desc', 'Description', 's?'], ['amount', 'Amount', 'n']],
+  Categories: [['id', 'Category_ID', 's?'], ['name', 'Category_Name', 's'], ['desc', 'Description', 's?']]
+};
+const RULES = { Sales: r => r.qty > 0 && r.price >= 0, Products: r => r.price >= 0, Expenses: r => r.amount >= 0 };
+const SHEET_KEYS = Object.keys(SCHEMA);
+
+/* =====================================================================
+ * 2. PENGAMBILAN DATA (Google Sheets Visualization API, tanpa API key)
+ * ===================================================================== */
+const pad = n => String(n).padStart(2, '0');
+const norm = s => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, '');
+function extractSheetId(text) {
+  const s = String(text || '').trim();
+  if (!s) return null;
+  const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{15,})/) || s.match(/^([a-zA-Z0-9_-]{25,})$/);
+  return m && !/\/spreadsheets\/d\/e\//.test(s) ? m[1] : null;
+}
+async function fetchSheet(id, tab) {
+  const url = 'https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:json&headers=1&sheet=' + encodeURIComponent(tab) + '&_=' + Date.now();   // _= mencegah cache
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  let text;
+  try {
+    const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    text = await res.text();
+  } finally { clearTimeout(timer); }
+  const m = text.match(/setResponse\(([\s\S]*)\)\s*;?\s*$/);
+  if (!m) throw new Error('Respons bukan data spreadsheet (akses belum dibuka?)');
+  const obj = JSON.parse(m[1]);
+  if (obj.status === 'error') throw new Error('Tab "' + tab + '" tidak dapat dibaca');
+  const t = obj.table;
+  let headers = t.cols.map(c => c.label || '');
+  let rows = t.rows.map(r => t.cols.map((_, i) => (r.c && r.c[i] ? r.c[i].v : null)));
+  if (headers.every(h => !h.trim()) && rows.length) { headers = rows[0].map(v => (v == null ? '' : String(v))); rows = rows.slice(1); }
+  return { headers, rows, text };
+}
+
+/* =====================================================================
+ * 3. VALIDASI + KONVERSI TIPE
+ * ===================================================================== */
+function toDate(v) {
+  if (typeof v !== 'string') return null;
+  let m = v.match(/^Date\((\d+),\s*(\d+),\s*(\d+)/);                  // format tanggal Google Sheets (bulan mulai dari 0)
+  if (m) return m[1] + '-' + pad(+m[2] + 1) + '-' + pad(+m[3]);
+  m = v.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
+  return null;
+}
+function toNum(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (typeof v === 'string' && v.trim() !== '') {
+    let s = v.trim().replace(/^Rp\.?\s*/i, '').replace(/\s/g, '');
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(',', '.');
+    const n = Number(s); return isFinite(n) ? n : null;
+  }
+  return null;
+}
+function buildSheet(key, raw) {
+  const schema = SCHEMA[key], idx = {};
+  raw.headers.forEach((h, i) => { if (!(norm(h) in idx)) idx[norm(h)] = i; });
+  const missing = schema.filter(c => !(norm(c[1]) in idx)).map(c => c[1]);
+  if (missing.length) throw new Error('Tab "' + CFG.SHEETS[key] + '": kolom ' + missing.join(', ') + ' tidak ditemukan');
+  const rows = []; let skipped = 0;
+  raw.rows.forEach(r => {
+    if (r.every(v => v == null || String(v).trim() === '')) return;
+    const o = {}; let ok = true;
+    for (const [k, header, t] of schema) {
+      const optional = t.endsWith('?'), type = t[0], v = r[idx[norm(header)]];
+      const x = type === 'd' ? toDate(v) : type === 'n' ? toNum(v) : (v == null ? '' : String(v).trim());
+      if (x === null || x === '') { if (!optional) { ok = false; break; } o[k] = null; continue; }
+      o[k] = x;
+    }
+    if (ok && RULES[key] && !RULES[key](o)) ok = false;
+    if (ok) rows.push(o); else skipped++;
+  });
+  return { rows, skipped };
+}
+
+/* =====================================================================
+ * 4. PERHITUNGAN (tanpa akses DOM)
+ *    Pendapatan = Σ (Quantity × Unit_Price)  |  Pengeluaran = Σ Amount
+ *    Laba Bersih = Pendapatan (seluruh kategori) − Pengeluaran  |  Margin = Laba ÷ Pendapatan
+ * ===================================================================== */
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const lastDay = ym => { const [y, m] = ym.split('-').map(Number); return ym + '-' + pad(new Date(Date.UTC(y, m, 0)).getUTCDate()); };
+function monthsBetween(from, to) {
+  const out = []; let [y, m] = from.slice(0, 7).split('-').map(Number); const end = to.slice(0, 7);
+  for (;;) { const k = y + '-' + pad(m); out.push(k); if (k >= end) break; if (++m > 12) { m = 1; y++; } }
+  return out;
+}
+function prepare(data) {
+  const uniq = (rows, label, key) => { const seen = new Set(), out = []; let dup = 0; rows.forEach(r => { if (seen.has(r[key])) dup++; else { seen.add(r[key]); out.push(r); } }); if (dup) console.warn(dup + ' baris ID ganda di ' + label + ' diabaikan'); return out; };
+  const products = uniq(data.Products, 'Products', 'id');
+  const pmap = new Map(products.map(p => [p.id, p]));
+  let unknown = 0;
+  const sales = [];
+  uniq(data.Sales, 'Sales', 'id').forEach(s => {
+    const p = pmap.get(s.pid);
+    if (!p) { unknown++; return; }
+    sales.push({ id: s.id, date: s.date, qty: s.qty, price: s.price, total: s.qty * s.price, product: p.name, category: p.cat });
+  });
+  if (unknown) console.warn(unknown + ' transaksi dengan Product_ID yang tidak dikenal tidak dihitung');
+  const expenses = uniq(data.Expenses, 'Expenses', 'id');
+  const catNames = data.Categories.map(c => c.name);
+  products.forEach(p => { if (!catNames.includes(p.cat)) catNames.push(p.cat); });
+  const dates = sales.map(s => s.date).concat(expenses.map(e => e.date)).sort();
+  return { sales, expenses, categories: [...new Set(catNames)], minDate: dates[0] || null, maxDate: dates[dates.length - 1] || null };
+}
+function calculate(model, f) {
+  const inR = d => d >= f.from && d <= f.to;
+  const salesAll = model.sales.filter(s => inR(s.date));
+  const sales = f.cat === 'ALL' ? salesAll : salesAll.filter(s => s.category === f.cat);
+  const exps = model.expenses.filter(e => inR(e.date));
+  const revenue = sum(sales, s => s.total), revenueAll = sum(salesAll, s => s.total), expenses = sum(exps, e => e.amount);
+  const net = revenueAll - expenses, units = sum(sales, s => s.qty);
+  const months = monthsBetween(f.from, f.to).map(m => {
+    const sm = sales.filter(s => s.date.slice(0, 7) === m), sa = salesAll.filter(s => s.date.slice(0, 7) === m);
+    const rf = sum(sm, s => s.total), ra = sum(sa, s => s.total), ex = sum(exps.filter(e => e.date.slice(0, 7) === m), e => e.amount);
+    return { label: m, revenue: rf, revenueAll: ra, expenses: ex, profit: ra - ex, tx: sm.length, full: m + '-01' >= f.from && lastDay(m) <= f.to };
+  });
+  const em = new Map(); exps.forEach(e => em.set(e.cat, (em.get(e.cat) || 0) + e.amount));
+  const byExpense = [...em.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([label, value]) => ({ label, value, share: expenses ? value / expenses * 100 : 0 }));
+  const pm = new Map(); sales.forEach(s => { const o = pm.get(s.product) || { name: s.product, category: s.category, units: 0, revenue: 0, tx: 0 }; o.units += s.qty; o.revenue += s.total; o.tx++; pm.set(s.product, o); });
+  const products = [...pm.values()].sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name)).map(p => Object.assign(p, { share: revenue ? p.revenue / revenue * 100 : 0 }));
+  const cm = new Map(model.categories.map(c => [c, { label: c, units: 0, revenue: 0, tx: 0 }]));
+  sales.forEach(s => { if (!cm.has(s.category)) cm.set(s.category, { label: s.category, units: 0, revenue: 0, tx: 0 }); const o = cm.get(s.category); o.units += s.qty; o.revenue += s.total; o.tx++; });
+  const byCategory = [...cm.values()].map(c => Object.assign(c, { share: revenue ? c.revenue / revenue * 100 : 0 })).sort((a, b) => b.revenue - a.revenue || a.label.localeCompare(b.label));
+  return { f, revenue, revenueAll, expenses, net, units, tx: sales.length, avg: sales.length ? revenue / sales.length : 0, expCount: exps.length,
+    margin: revenueAll ? net / revenueAll * 100 : null, ratio: revenueAll ? expenses / revenueAll * 100 : null,
+    months, byExpense, products, byCategory, rows: sales.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)) };
+}
+
+/* =====================================================================
+ * 5. TAMPILAN
+ * ===================================================================== */
+const $ = id => document.getElementById(id);
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const monthLabel = ym => BULAN[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
+const dateLabel = d => +d.slice(8, 10) + ' ' + BULAN[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
+const nf = new Intl.NumberFormat('id-ID');
+const int = n => nf.format(Math.round(n));
+const rp = n => (n == null ? '-' : (n < 0 ? '-Rp ' : 'Rp ') + nf.format(Math.abs(Math.round(n))));
+const pct = n => (n == null ? '-' : n.toFixed(1).replace('.', ',') + '%');
+const short = v => (Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt' : Math.abs(v) >= 1e3 ? int(v / 1e3) + ' rb' : int(v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const set = (id, v) => { $(id).textContent = v; };
+const JADE = '#1d7a58', CORAL = '#d4574a', GOLD = '#d8a935', PINE = '#0f4d3a';
+const PAL = ['#0f4d3a', '#d8a935', '#d4574a', '#5aa77f', '#8d6e3f', '#7b8f86', '#b9c96f', '#a14a3a', '#3f6f8f'];
+let model = null, result = null, pmode = 'rev', shown = 40;
+
+const charts = {};
+const noData = { id: 'noData', afterDraw(c) { if (c.data.datasets.some(d => d.data.some(v => v))) return; const a = c.chartArea, x = c.ctx; x.save(); x.fillStyle = '#9aa39d'; x.textAlign = 'center'; x.font = '13px system-ui'; x.fillText('Tidak ada data pada filter ini', (a.left + a.right) / 2, (a.top + a.bottom) / 2); x.restore(); } };
+function drawChart(id, cfg) {
+  if (!window.Chart) return;
+  if (charts[id]) charts[id].destroy();
+  cfg.plugins = (cfg.plugins || []).concat([noData]);
+  cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: false }, cfg.options);
+  charts[id] = new Chart($(id), cfg);
+}
+const gridY = { color: '#ece9dd' };
+const moneyAxis = o => Object.assign({ beginAtZero: true, grid: gridY, border: { display: false }, ticks: { callback: v => short(v), maxTicksLimit: 6 } }, o);
+const trunc = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+const listHtml = (arr, colorOf, sub) => arr.map(c => '<div class="li"><div class="t"><b><i class="sw" style="background:' + colorOf(c.label) + '"></i>' + esc(c.label) + '</b><span>' + sub(c) + '</span></div><div class="bar"><i style="width:' + c.share + '%;background:' + colorOf(c.label) + '"></i></div></div>').join('');
+function spark(id, vals, color) {
+  const n = vals.length, mn = Math.min(...vals, 0), mx = Math.max(...vals, 1), W = 100, H = 34, p = 3;
+  if (n < 2) { $(id).innerHTML = ''; return; }
+  const pts = vals.map((v, i) => [i / (n - 1) * W, H - p - (v - mn) / ((mx - mn) || 1) * (H - 2 * p)]);
+  const d = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+  $(id).innerHTML = '<path d="' + d + ' L100 34 L0 34Z" fill="' + color + '" opacity=".1"/><path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+}
+
+function renderProducts() {
+  if (!result) return;
+  const arr = result.products.slice().sort((a, b) => pmode === 'rev' ? b.revenue - a.revenue || a.name.localeCompare(b.name) : b.units - a.units || a.name.localeCompare(b.name)).slice(0, 8);
+  set('pr-top', arr[0] ? 'Teratas: ' + arr[0].name : '');
+  drawChart('c-prod', { type: 'bar', data: { labels: arr.map(x => x.name), datasets: [{ label: pmode === 'rev' ? 'Pendapatan' : 'Unit', data: arr.map(x => pmode === 'rev' ? x.revenue : x.units), backgroundColor: arr.map((_, i) => i === 0 ? GOLD : i < 3 ? PINE : '#5aa77f'), borderRadius: 5, maxBarThickness: 24 }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => { const x = arr[c.dataIndex]; return [' ' + rp(x.revenue), ' ' + int(x.units) + ' unit · ' + int(x.tx) + ' transaksi']; } } } },
+      scales: { x: pmode === 'rev' ? moneyAxis() : { beginAtZero: true, grid: gridY, border: { display: false }, ticks: { precision: 0 } }, y: { grid: { display: false }, ticks: { callback(v) { return trunc(this.getLabelForValue(v), 24); } } } } } });
+}
+
+function render(r) {
+  result = r;
+  const f = r.f, scoped = f.cat !== 'ALL', m = r.months;
+  set('rangeinfo', dateLabel(f.from) + ' – ' + dateLabel(f.to) + (scoped ? ' · kategori ' + f.cat : ''));
+  $('scopenote').hidden = !scoped;
+  set('k-rev', rp(r.revenue)); set('k-rev-s', scoped ? 'Kategori ' + f.cat : 'Seluruh kategori');
+  set('k-exp', rp(r.expenses)); set('k-exp-s', int(r.expCount) + ' catatan biaya');
+  set('k-net', rp(r.net)); $('k-net').classList.toggle('neg', r.net < 0); set('k-net-s', 'Margin ' + pct(r.margin));
+  set('k-tx', int(r.tx)); set('k-tx-s', r.tx ? 'rata-rata ' + rp(r.avg) + ' · ' + int(r.units) + ' unit' : 'belum ada transaksi');
+  spark('sp-rev', m.map(x => x.revenue), JADE); spark('sp-exp', m.map(x => x.expenses), CORAL); spark('sp-net', m.map(x => x.profit), GOLD); spark('sp-tx', m.map(x => x.tx), PINE);
+
+  const best = m.reduce((b, x) => (x.revenueAll > b.revenueAll ? x : b), m[0]);
+  const full = m.filter(x => x.full); let growth = null;
+  if (full.length >= 2 && full[full.length - 2].revenueAll > 0) growth = (full[full.length - 1].revenueAll - full[full.length - 2].revenueAll) / full[full.length - 2].revenueAll * 100;
+  set('r-best', best && best.revenueAll > 0 ? monthLabel(best.label) : '–');
+  set('r-growth', growth == null ? '–' : (growth >= 0 ? '+' : '−') + pct(Math.abs(growth))); $('r-growth').className = growth == null ? '' : growth >= 0 ? 'up' : 'dn';
+  set('p-margin', pct(r.margin)); set('p-ratio', pct(r.ratio));
+  drawChart('c-month', { data: { labels: m.map(x => monthLabel(x.label)), datasets: [
+      { type: 'bar', label: 'Pendapatan', data: m.map(x => x.revenueAll), backgroundColor: JADE, borderRadius: 5, maxBarThickness: 34, order: 2 },
+      { type: 'bar', label: 'Pengeluaran', data: m.map(x => x.expenses), backgroundColor: CORAL, borderRadius: 5, maxBarThickness: 34, order: 2 },
+      { type: 'line', label: 'Laba bersih', data: m.map(x => x.profit), borderColor: GOLD, backgroundColor: GOLD, tension: .3, pointRadius: 5, pointBackgroundColor: '#fff', pointBorderColor: GOLD, pointBorderWidth: 2.5, borderWidth: 3, order: 1 }] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + rp(c.parsed.y) } } },
+      scales: { x: { grid: { display: false } }, y: moneyAxis({ beginAtZero: false, suggestedMin: Math.min(0, ...m.map(x => x.profit)) }) } } });
+
+  const ec = n => PAL[r.byExpense.findIndex(x => x.label === n) % PAL.length];
+  set('e-top', r.byExpense[0] ? 'Terbesar: ' + r.byExpense[0].label + ' (' + pct(r.byExpense[0].share) + ')' : 'Belum ada pengeluaran');
+  drawChart('c-exp', { type: 'doughnut', data: { labels: r.byExpense.map(x => x.label), datasets: [{ data: r.byExpense.map(x => x.value), backgroundColor: r.byExpense.map(x => ec(x.label)), borderColor: '#fff', borderWidth: 2 }] },
+    options: { cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + rp(c.parsed) + ' (' + pct(r.byExpense[c.dataIndex].share) + ')' } } } } });
+  $('e-list').innerHTML = listHtml(r.byExpense, ec, c => short(c.value) + ' · ' + pct(c.share));
+
+  const cc = n => PAL[Math.max(0, model.categories.indexOf(n)) % PAL.length];
+  set('cat-top', r.byCategory[0] && r.byCategory[0].revenue ? 'Tertinggi: ' + r.byCategory[0].label + ' (' + pct(r.byCategory[0].share) + ')' : '');
+  drawChart('c-cat', { type: 'doughnut', data: { labels: r.byCategory.map(x => x.label), datasets: [{ data: r.byCategory.map(x => x.revenue), backgroundColor: r.byCategory.map(x => cc(x.label)), borderColor: '#fff', borderWidth: 2 }] },
+    options: { cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => { const x = r.byCategory[c.dataIndex]; return ' ' + c.label + ': ' + rp(c.parsed) + ' · ' + int(x.units) + ' unit'; } } } } } });
+  $('cat-list').innerHTML = listHtml(r.byCategory, cc, c => int(c.units) + ' unit · ' + short(c.revenue));
+
+  renderProducts();
+  set('pt-sub', int(r.products.length) + ' produk terjual · diurutkan berdasarkan pendapatan');
+  $('tb-prod').innerHTML = r.products.map((p, i) => '<tr><td><span class="rk' + (i === 0 ? ' g' : '') + '">' + (i + 1) + '</span></td><td>' + esc(p.name) + '</td><td><span class="pill">' + esc(p.category) + '</span></td><td class="r">' + int(p.units) + '</td><td class="r">' + rp(p.revenue) + '</td><td class="r"><div class="mb"><span>' + pct(p.share) + '</span><div class="bar"><i style="width:' + Math.min(100, p.share * 3) + '%;background:' + JADE + '"></i></div></div></td></tr>').join('')
+    || '<tr><td colspan="6" style="text-align:center;color:#6a766f;padding:20px">Tidak ada penjualan pada filter ini</td></tr>';
+  shown = 40; renderTable();
+}
+function renderTable() {
+  if (!result) return;
+  const q = $('q').value.trim().toLowerCase();
+  const rows = q ? result.rows.filter(s => s.id.toLowerCase().includes(q) || s.product.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)) : result.rows;
+  const part = rows.slice(0, shown);
+  set('tx-sub', q ? int(rows.length) + ' dari ' + int(result.rows.length) + ' transaksi' : int(rows.length) + ' transaksi · terbaru di atas');
+  $('tb-tx').innerHTML = part.map(s => '<tr><td>' + dateLabel(s.date) + '</td><td>' + esc(s.id) + '</td><td>' + esc(s.product) + '</td><td><span class="pill">' + esc(s.category) + '</span></td><td class="r">' + int(s.qty) + '</td><td class="r">' + rp(s.price) + '</td><td class="r">' + rp(s.total) + '</td></tr>').join('')
+    || '<tr><td colspan="7" style="text-align:center;color:#6a766f;padding:20px">Tidak ada transaksi yang cocok</td></tr>';
+  $('more').hidden = rows.length <= shown; $('more').textContent = 'Tampilkan lebih banyak (' + int(rows.length - part.length) + ' lagi)';
+}
+
+/* =====================================================================
+ * 6. KONTROL: koneksi, refresh otomatis, filter
+ * ===================================================================== */
+const app = { id: extractSheetId(CFG.SHEET_URL), data: {}, sigs: {}, loaded: {}, f: { from: null, to: null, cat: 'ALL' }, userRange: false, busy: false, lastAttempt: 0 };
+SHEET_KEYS.forEach(k => { app.data[k] = []; });
+const stamp = d => d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+function setState(kind, text) { $('dot').className = 'dot ' + kind; set('state', text); }
+function showEmpty(title, text) { $('empty').hidden = false; $('board').hidden = true; set('eTitle', title); set('eText', text); }
+
+async function loadData() {
+  if (!app.id || app.busy) return;                       // tidak menumpuk permintaan
+  app.busy = true; app.lastAttempt = Date.now();
+  $('refresh').classList.add('spin'); $('refresh').disabled = true;
+  if (!model) setState('load', 'Memuat…');
+  const failures = [];
+  const res = await Promise.all(SHEET_KEYS.map(async k => {
+    try { const raw = await fetchSheet(app.id, CFG.SHEETS[k]); return { k, raw, built: buildSheet(k, raw) }; }
+    catch (e) { return { k, error: e.message }; }
+  }));
+  let changed = false;
+  res.forEach(r => {
+    if (r.error) { failures.push(r.k + ': ' + r.error); return; }
+    app.loaded[r.k] = true;
+    if (r.built.skipped) console.warn('Tab ' + r.k + ': ' + r.built.skipped + ' baris tidak valid diabaikan');
+    if (app.sigs[r.k] !== r.raw.text) { app.sigs[r.k] = r.raw.text; app.data[r.k] = r.built.rows; changed = true; }
+  });
+  const ready = SHEET_KEYS.every(k => app.loaded[k]);
+  if (!failures.length) set('updated', stamp(new Date()));       // Last Updated hanya berubah jika seluruh data berhasil dimuat
+  if (failures.length) console.warn('Gagal memuat data:', failures.join(' | '));
+  if (ready && (changed || !model)) {
+    model = prepare(app.data);
+    if (!app.userRange || !app.f.from || !app.f.to) { app.f.from = model.minDate; app.f.to = model.maxDate; app.userRange = false; }
+    if (app.f.cat !== 'ALL' && !model.categories.includes(app.f.cat)) app.f.cat = 'ALL';
+    fillFilters(); update();
+  }
+  app.busy = false; $('refresh').classList.remove('spin'); $('refresh').disabled = false;
+  setState(failures.length ? 'err' : 'ok', failures.length ? 'Koneksi terputus' : 'Terhubung');
+  if (model && (model.sales.length || model.expenses.length)) { $('empty').hidden = true; $('board').hidden = false; }
+  else if (model) showEmpty('Belum ada data', 'Laporan akan tampil di sini setelah data tercatat.');
+  else showEmpty('Data belum dapat dimuat', 'Mencoba kembali secara otomatis.');
+}
+function fillFilters() {
+  $('from').min = $('to').min = model.minDate; $('from').max = $('to').max = model.maxDate;
+  $('from').value = app.f.from; $('to').value = app.f.to;
+  $('cat').innerHTML = '<option value="ALL">Semua kategori</option>' + model.categories.map(c => '<option>' + esc(c) + '</option>').join('');
+  $('cat').value = app.f.cat;
+}
+function update() { if (model && (model.sales.length || model.expenses.length)) render(calculate(model, app.f)); else result = null; }
+function onDate(which) {
+  const v = $(which).value;
+  if (!v) { $(which).value = app.f[which]; return; }
+  app.f[which] = v; app.userRange = true;
+  if (app.f.from > app.f.to) { if (which === 'from') { app.f.to = v; $('to').value = v; } else { app.f.from = v; $('from').value = v; } }
+  update();
+}
+$('from').addEventListener('change', () => onDate('from'));
+$('to').addEventListener('change', () => onDate('to'));
+$('cat').addEventListener('change', e => { app.f.cat = e.target.value; update(); });
+$('reset').addEventListener('click', () => { app.userRange = false; app.f.cat = 'ALL'; app.f.from = model.minDate; app.f.to = model.maxDate; fillFilters(); update(); });
+$('q').addEventListener('input', () => { shown = 40; renderTable(); });
+$('more').addEventListener('click', () => { shown += 80; renderTable(); });
+$('pmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pmode = b.dataset.m; [...$('pmode').children].forEach(x => x.classList.toggle('on', x === b)); renderProducts(); });
+$('refresh').addEventListener('click', () => loadData());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && app.id && Date.now() - app.lastAttempt >= CFG.REFRESH_SECONDS * 1000) loadData(); });
+
+(function init() {
+  set('brand', CFG.COMPANY || 'Maju Jaya');
+  if (!app.id) {
+    console.warn('SHEET_URL belum diisi pada blok konfigurasi di bagian atas index.html');
+    setState('', 'Belum terhubung'); $('refresh').disabled = true;
+    showEmpty('Data belum tersedia', 'Laporan akan tampil setelah sumber data terhubung.');
+    return;
+  }
+  loadData();
+  setInterval(() => { if (!document.hidden) loadData(); }, Math.max(5, +CFG.REFRESH_SECONDS || 10) * 1000);   // pembaruan otomatis (default 10 detik)
+})();
+</script>
+</body>
+</html>
